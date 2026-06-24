@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sesión 6 — Herramientas digitales para proyectos culturales</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --cream: #F5F0E8;
+  --white: #FDFCF9;
+  --terracotta: #B5552A;
+  --terracotta-light: #D4724A;
+  --ochre: #C49A3C;
+  --moss: #5C7A4E;
+  --slate: #3D5468;
+  --slate-light: #6B8A9E;
+  --ink: #1E1A16;
+  --ink-soft: #3D3530;
+  --mid: #8A7E74;
+  --border: #DDD5C8;
+  --serif: 'Playfair Display', Georgia, serif;
+  --sans: 'Source Sans 3', system-ui, sans-serif;
+}
+html, body { height: 100%; background: var(--ink); font-family: var(--sans); overflow: hidden; }
+.deck { width: 100%; height: 100vh; position: relative; }
+.slide { position: absolute; inset: 0; display: none; flex-direction: column; background: var(--cream); overflow: hidden; }
+.slide.active { display: flex; }
+.progress-bar { position: fixed; bottom: 0; left: 0; height: 3px; background: var(--terracotta); transition: width 0.4s ease; z-index: 100; }
+.counter { position: fixed; bottom: 14px; right: 20px; font-family: var(--sans); font-size: 11px; font-weight: 500; letter-spacing: 0.12em; color: var(--mid); z-index: 100; }
+.nav { position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; z-index: 100; }
+.nav button { background: none; border: 1px solid var(--border); width: 32px; height: 32px; border-radius: 50%; cursor: pointer; color: var(--mid); font-size: 14px; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+.nav button:hover { background: var(--white); color: var(--ink); border-color: var(--ink); }
+.slide-header { display: flex; align-items: center; justify-content: space-between; padding: 18px 40px 14px; background: var(--white); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.slide-tag { font-family: var(--sans); font-size: 10px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--mid); margin-bottom: 3px; }
+.slide-h1 { font-family: var(--serif); font-size: 22px; font-weight: 700; color: var(--ink); line-height: 1.2; }
+.slide-number-bg { font-family: var(--serif); font-size: 52px; font-weight: 700; color: var(--border); line-height: 1; user-select: none; }
+.bloque-band { height: 4px; flex-shrink: 0; }
+.bloque-band.b1 { background: var(--terracotta); }
+.bloque-band.b2 { background: var(--moss); }
+.bloque-band.b3 { background: var(--slate); }
+.bloque-band.b4 { background: var(--ochre); }
+/* portada */
+.slide-portada { background: var(--white); justify-content: center; padding: 60px; overflow: hidden; }
+.portada-rule-top { position: absolute; top: 0; left: 0; right: 0; height: 5px; background: var(--terracotta); }
+.portada-session-tag { font-family: var(--sans); font-size: 11px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--terracotta); margin-bottom: 20px; }
+.portada-title { font-family: var(--serif); font-size: 42px; font-weight: 700; color: var(--ink); line-height: 1.2; max-width: 680px; margin-bottom: 8px; }
+.portada-subtitle { font-family: var(--serif); font-size: 22px; font-weight: 400; color: var(--mid); margin-bottom: 36px; }
+.portada-divider { width: 48px; height: 2px; background: var(--ochre); margin-bottom: 24px; }
+.portada-meta { display: flex; flex-direction: column; gap: 4px; }
+.portada-meta-line { font-family: var(--sans); font-size: 13px; color: var(--mid); }
+.portada-deco { position: absolute; right: 60px; top: 50%; transform: translateY(-50%); font-family: var(--serif); font-size: 200px; font-weight: 700; color: var(--border); line-height: 1; user-select: none; opacity: 0.5; }
+/* apertura */
+.slide-apertura { justify-content: center; align-items: center; padding: 60px; background: var(--cream); }
+.apertura-label { font-family: var(--sans); font-size: 10px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--terracotta); margin-bottom: 24px; }
+.apertura-pregunta { font-family: var(--serif); font-size: 34px; font-weight: 600; color: var(--ink); text-align: center; line-height: 1.42; max-width: 770px; margin-bottom: 32px; }
+.apertura-rule { width: 40px; height: 2px; background: var(--ochre); margin: 0 auto 24px; }
+.apertura-instruction { font-family: var(--sans); font-size: 14px; color: var(--mid); text-align: center; }
+/* agenda */
+.agenda-body { flex: 1; padding: 26px 40px; display: flex; flex-direction: column; gap: 10px; justify-content: center; }
+.agenda-item { display: flex; align-items: flex-start; gap: 18px; padding: 13px 18px; background: var(--white); border-left: 3px solid var(--border); }
+.agenda-item.terracotta { border-color: var(--terracotta); }
+.agenda-item.ochre { border-color: var(--ochre); }
+.agenda-item.moss { border-color: var(--moss); }
+.agenda-item.slate { border-color: var(--slate); }
+.agenda-tiempo { font-family: var(--sans); font-size: 11px; font-weight: 600; letter-spacing: 0.1em; color: var(--mid); min-width: 56px; margin-top: 2px; }
+.agenda-titulo { font-family: var(--serif); font-size: 16px; font-weight: 600; color: var(--ink); margin-bottom: 2px; }
+.agenda-desc { font-family: var(--sans); font-size: 13px; color: var(--mid); line-height: 1.35; }
+/* quote/concept */
+.concept-body { flex: 1; padding: 34px 44px; display: flex; align-items: center; gap: 34px; }
+.concept-left { flex: 1.15; }
+.concept-kicker { font-family: var(--sans); font-size: 10px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--terracotta); margin-bottom: 12px; }
+.concept-main { font-family: var(--serif); font-size: 28px; font-weight: 600; color: var(--ink); line-height: 1.35; margin-bottom: 18px; }
+.concept-text { font-family: var(--sans); font-size: 15px; color: var(--ink-soft); line-height: 1.62; max-width: 560px; }
+.concept-right { width: 230px; display: flex; flex-direction: column; gap: 10px; }
+.pill { padding: 12px 14px; background: var(--white); border-top: 2px solid var(--ochre); }
+.pill-label { font-size: 9px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--mid); margin-bottom: 4px; }
+.pill-text { font-size: 13px; color: var(--ink-soft); line-height: 1.4; }
+/* text + grid */
+.split-body { flex: 1; padding: 30px 40px; display: flex; gap: 26px; align-items: stretch; }
+.split-left { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.split-right { width: 280px; display: flex; flex-direction: column; gap: 10px; justify-content: center; }
+.section-label { font-family: var(--sans); font-size: 10px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--terracotta); margin-bottom: 10px; }
+.body-text { font-size: 14px; color: var(--ink-soft); line-height: 1.58; margin-bottom: 12px; }
+.body-text strong { color: var(--ink); }
+.mini-card { background: var(--white); padding: 12px 14px; border-left: 3px solid var(--border); }
+.mini-card.t { border-color: var(--terracotta); }
+.mini-card.o { border-color: var(--ochre); }
+.mini-card.m { border-color: var(--moss); }
+.mini-card.s { border-color: var(--slate); }
+.mini-title { font-family: var(--serif); font-size: 15px; font-weight: 700; color: var(--ink); margin-bottom: 3px; }
+.mini-desc { font-size: 12.5px; color: var(--ink-soft); line-height: 1.38; }
+/* list */
+.list-body { flex: 1; padding: 26px 40px; display: flex; flex-direction: column; gap: 12px; justify-content: center; }
+.list-item { display: flex; gap: 18px; align-items: flex-start; padding: 14px 18px; background: var(--white); }
+.list-num { font-family: var(--serif); font-size: 30px; font-weight: 700; color: var(--border); line-height: 1; min-width: 34px; }
+.list-title { font-family: var(--serif); font-size: 16px; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+.list-desc { font-size: 13px; color: var(--ink-soft); line-height: 1.48; }
+/* case */
+.case-body { flex: 1; padding: 28px 40px; display: grid; grid-template-columns: 1.1fr .9fr; gap: 26px; align-items: stretch; }
+.case-main { background: var(--white); padding: 24px 26px; border-top: 4px solid var(--terracotta); display: flex; flex-direction: column; justify-content: center; }
+.case-label { font-family: var(--sans); font-size: 10px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--terracotta); margin-bottom: 10px; }
+.case-title { font-family: var(--serif); font-size: 24px; font-weight: 700; color: var(--ink); line-height: 1.18; margin-bottom: 12px; }
+.case-text { font-size: 14px; color: var(--ink-soft); line-height: 1.58; margin-bottom: 14px; }
+.lesson { padding: 12px 14px; background: var(--cream); border-left: 3px solid var(--ochre); font-family: var(--serif); font-size: 15px; font-weight: 600; color: var(--ink); line-height: 1.45; }
+.case-side { display: flex; flex-direction: column; gap: 10px; justify-content: center; }
+.side-box { background: var(--white); padding: 13px 14px; border-left: 3px solid var(--border); }
+.side-box strong { color: var(--ink); }
+.side-title { font-family: var(--sans); font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--mid); margin-bottom: 4px; }
+.side-desc { font-size: 12.5px; color: var(--ink-soft); line-height: 1.4; }
+/* tools */
+.tools-grid { flex: 1; padding: 28px 40px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; align-content: center; }
+.tool-card { background: var(--white); padding: 18px 18px; border-top: 3px solid var(--border); min-height: 120px; display: flex; flex-direction: column; justify-content: flex-start; }
+.tool-card.t { border-color: var(--terracotta); }
+.tool-card.o { border-color: var(--ochre); }
+.tool-card.m { border-color: var(--moss); }
+.tool-card.s { border-color: var(--slate); }
+.tool-title { font-family: var(--serif); font-size: 17px; font-weight: 700; color: var(--ink); margin-bottom: 6px; }
+.tool-desc { font-size: 12.5px; color: var(--ink-soft); line-height: 1.45; }
+/* table slide */
+.table-body { flex: 1; padding: 30px 40px; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+.matrix { width: 100%; border-collapse: collapse; background: var(--white); }
+.matrix th { background: var(--ink); color: var(--white); font-family: var(--sans); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; text-align: left; padding: 10px 12px; }
+.matrix td { border: 1px solid var(--border); padding: 10px 12px; font-size: 12.5px; color: var(--ink-soft); vertical-align: top; line-height: 1.38; }
+.matrix td:first-child { font-weight: 700; color: var(--ink); }
+.table-note { font-size: 13px; color: var(--mid); line-height: 1.45; max-width: 720px; }
+/* exercise */
+.exercise-body { flex: 1; padding: 28px 40px; display: grid; grid-template-columns: .95fr 1.05fr; gap: 24px; align-items: center; }
+.exercise-card { background: var(--white); padding: 24px 26px; border-left: 4px solid var(--moss); }
+.exercise-label { font-family: var(--sans); font-size: 10px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--moss); margin-bottom: 10px; }
+.exercise-title { font-family: var(--serif); font-size: 22px; font-weight: 700; color: var(--ink); line-height: 1.3; margin-bottom: 12px; }
+.exercise-text { font-size: 14px; line-height: 1.55; color: var(--ink-soft); }
+.steps { display: flex; flex-direction: column; gap: 9px; }
+.step { display: flex; gap: 12px; background: var(--white); padding: 10px 12px; }
+.step-num { font-size: 12px; font-weight: 700; color: var(--terracotta); min-width: 18px; }
+.step-text { font-size: 12.5px; color: var(--ink-soft); line-height: 1.35; }
+/* tarea */
+.task-body { flex: 1; padding: 28px 40px; display: grid; grid-template-columns: 1fr 260px; gap: 24px; align-items: center; }
+.task-left { display: flex; flex-direction: column; gap: 8px; }
+.task-intro { font-size: 14px; color: var(--ink-soft); line-height: 1.5; margin-bottom: 4px; }
+.task-item { display: flex; gap: 12px; padding: 8px 12px; background: var(--white); }
+.task-num { font-weight: 700; color: var(--terracotta); min-width: 18px; font-size: 12px; }
+.task-text { font-size: 12.5px; color: var(--ink-soft); line-height: 1.35; }
+.task-meta { background: var(--white); padding: 16px 18px; border-top: 3px solid var(--terracotta); margin-bottom: 10px; }
+.task-meta-label { font-size: 9px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--mid); margin-bottom: 4px; }
+.task-meta-text { font-family: var(--serif); font-size: 17px; font-weight: 700; color: var(--ink); }
+/* cierre */
+.slide-cierre { justify-content: center; align-items: center; padding: 60px; background: var(--white); overflow: hidden; }
+.cierre-rule-bottom { position: absolute; bottom: 0; left: 0; right: 0; height: 5px; background: var(--terracotta); }
+.cierre-label { font-family: var(--sans); font-size: 10px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--terracotta); margin-bottom: 20px; }
+.cierre-pregunta { font-family: var(--serif); font-size: 30px; font-weight: 600; color: var(--ink); text-align: center; line-height: 1.5; max-width: 720px; margin-bottom: 28px; }
+.cierre-rule { width: 40px; height: 2px; background: var(--ochre); margin: 0 auto 24px; }
+.cierre-next-label { font-family: var(--sans); font-size: 10px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--mid); margin-bottom: 6px; text-align: center; }
+.cierre-next-text { font-family: var(--serif); font-size: 16px; color: var(--ink-soft); text-align: center; margin-bottom: 24px; }
+.cierre-instructor { font-family: var(--sans); font-size: 12px; color: var(--mid); letter-spacing: 0.1em; }
+.cierre-deco { position: absolute; right: 60px; top: 50%; transform: translateY(-50%); font-family: var(--serif); font-size: 200px; font-weight: 700; color: var(--border); line-height: 1; user-select: none; opacity: 0.4; }
+</style>
+</head>
+<body>
+<div class="deck">
+
+<!-- SLIDE 1 -->
+<div class="slide slide-portada active">
+  <div class="portada-rule-top"></div>
+  <div class="portada-session-tag">Marketing Cultural · Explayarte · Sesión 6</div>
+  <div class="portada-title">Herramientas digitales para proyectos culturales</div>
+  <div class="portada-subtitle">del sitio web a la comunidad</div>
+  <div class="portada-divider"></div>
+  <div class="portada-meta">
+    <div class="portada-meta-line">Licenciatura en Producción e Industria de la Música</div>
+    <div class="portada-meta-line">Noveno Cuatrimestre · Ed Turner</div>
+  </div>
+  <div class="portada-deco">6</div>
+</div>
+
+<!-- SLIDE 2 -->
+<div class="slide slide-apertura">
+  <div class="apertura-label">Para arrancar</div>
+  <div class="apertura-pregunta">Cuando quieren saber si vale la pena asistir a un evento cultural, ¿dónde buscan información y qué necesitan encontrar?</div>
+  <div class="apertura-rule"></div>
+  <div class="apertura-instruction">Escribe tu respuesta en el chat de Meet</div>
+</div>
+
+<!-- SLIDE 3 -->
+<div class="slide">
+  <div class="slide-header"><div><div class="slide-tag">Sesión 6</div><div class="slide-h1">Lo que vamos a ver hoy</div></div><div class="slide-number-bg">6</div></div>
+  <div class="agenda-body">
+    <div class="agenda-item terracotta"><div class="agenda-tiempo">5 min</div><div><div class="agenda-titulo">Apertura</div><div class="agenda-desc">Pregunta de arranque + conexión con ecosistema digital</div></div></div>
+    <div class="agenda-item ochre"><div class="agenda-tiempo">13 min</div><div><div class="agenda-titulo">Bloque 1 — Sitio web, blog y buscadores</div><div class="agenda-desc">Herramientas para informar, ordenar y facilitar la decisión · Caso Museo Frida Kahlo</div></div></div>
+    <div class="agenda-item moss"><div class="agenda-tiempo">17 min</div><div><div class="agenda-titulo">Bloque 2 — Publicidad, email y redes sociales</div><div class="agenda-desc">Herramientas para amplificar, mantener relación y circular contenido · Caso FICM</div></div></div>
+    <div class="agenda-item slate"><div class="agenda-tiempo">12 min</div><div><div class="agenda-titulo">Bloque 3 — Intercambio de ideas y comunidad</div><div class="agenda-desc">Audiencia vs comunidad · Caso Ambulante</div></div></div>
+    <div class="agenda-item"><div class="agenda-tiempo">8 min</div><div><div class="agenda-titulo">Ejercicio + tarea + cierre</div><div class="agenda-desc">Diseñar un sistema de herramientas y definir entregable del viernes 26</div></div></div>
+  </div>
+</div>
+
+<!-- SLIDE 4 -->
+<div class="slide">
+  <div class="bloque-band b1"></div>
+  <div class="slide-header"><div><div class="slide-tag">Concepto de entrada</div><div class="slide-h1">Las herramientas no hacen la estrategia</div></div><div class="slide-number-bg">4</div></div>
+  <div class="concept-body">
+    <div class="concept-left">
+      <div class="concept-kicker">Idea central</div>
+      <div class="concept-main">No todas las herramientas sirven para lo mismo, y un proyecto cultural no necesita estar en todas.</div>
+      <div class="concept-text">La pregunta no es “¿qué plataforma usamos?”. La pregunta es qué problema queremos resolver: descubrir, informar, convencer, vender, acompañar, documentar o mantener una relación con el público.</div>
+    </div>
+    <div class="concept-right">
+      <div class="pill"><div class="pill-label">Error común</div><div class="pill-text">Abrir canales porque “hay que estar ahí”.</div></div>
+      <div class="pill"><div class="pill-label">Mejor pregunta</div><div class="pill-text">¿Qué función cumple esta herramienta?</div></div>
+      <div class="pill"><div class="pill-label">Criterio</div><div class="pill-text">Objetivo + público + momento del recorrido.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 5 -->
+<div class="slide">
+  <div class="bloque-band b1"></div>
+  <div class="slide-header"><div><div class="slide-tag">Bloque 1 · Herramientas de información</div><div class="slide-h1">Sitio web y blog: la base que ordena</div></div><div class="slide-number-bg">5</div></div>
+  <div class="split-body">
+    <div class="split-left">
+      <div class="section-label">Función estratégica</div>
+      <div class="body-text"><strong>El sitio web</strong> debe funcionar como la fuente oficial, estable y verificable del proyecto. Puede concentrar programación, fechas, precios, ubicación, boletos, accesibilidad, preguntas frecuentes, convocatorias, prensa y archivo.</div>
+      <div class="body-text"><strong>El blog o sección editorial</strong> permite profundizar: entrevistas, guías para asistentes, historias de artistas, contexto de obras, crónicas o recomendaciones. No existe “para subir contenido”; existe para resolver una necesidad de información o construir autoridad.</div>
+      <div class="lesson">Las redes ayudan a descubrir. El sitio debe ayudar a decidir.</div>
+    </div>
+    <div class="split-right">
+      <div class="mini-card t"><div class="mini-title">Sitio</div><div class="mini-desc">Ordena la información oficial y reduce incertidumbre.</div></div>
+      <div class="mini-card o"><div class="mini-title">Blog</div><div class="mini-desc">Da contexto, profundidad y valor editorial.</div></div>
+      <div class="mini-card m"><div class="mini-title">Archivo</div><div class="mini-desc">Mantiene viva la memoria del proyecto.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 6 -->
+<div class="slide">
+  <div class="bloque-band b1"></div>
+  <div class="slide-header"><div><div class="slide-tag">Bloque 1 · Buscadores</div><div class="slide-h1">Buscar ya es una señal de intención</div></div><div class="slide-number-bg">6</div></div>
+  <div class="split-body">
+    <div class="split-left">
+      <div class="section-label">Concepto sencillo de SEO</div>
+      <div class="body-text">En redes, el contenido aparece en el feed y compite por atención. En buscadores, la persona ya está intentando resolver algo: qué hacer, cuánto cuesta, dónde es, cómo llegar, qué horarios tiene o si vale la pena.</div>
+      <div class="body-text"><strong>SEO</strong> significa facilitar que una persona encuentre información relevante cuando busca algo relacionado con el proyecto. No se trata solo de “aparecer en Google”; se trata de responder mejor que nadie a la pregunta que el público está haciendo.</div>
+      <div class="lesson">Si el público busca información y no la encuentra, la experiencia empieza con fricción.</div>
+    </div>
+    <div class="split-right">
+      <div class="mini-card t"><div class="mini-title">Búsquedas típicas</div><div class="mini-desc">“Qué hacer este fin”, “boletos”, “horarios”, “programa”, “cómo llegar”.</div></div>
+      <div class="mini-card o"><div class="mini-title">Buenas señales</div><div class="mini-desc">Títulos claros, fechas visibles, ubicación, precios y contenido actualizado.</div></div>
+      <div class="mini-card s"><div class="mini-title">Objetivo</div><div class="mini-desc">Convertir intención en acción informada.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 7 -->
+<div class="slide">
+  <div class="bloque-band b1"></div>
+  <div class="slide-header"><div><div class="slide-tag">Caso · Sitio y planeación de visita</div><div class="slide-h1">Museo Frida Kahlo: resolver antes de llegar</div></div><div class="slide-number-bg">7</div></div>
+  <div class="case-body">
+    <div class="case-main">
+      <div class="case-label">Caso cultural</div>
+      <div class="case-title">Museo Frida Kahlo</div>
+      <div class="case-text">Antes de visitar un museo, el público necesita resolver preguntas prácticas: horarios, boletos, disponibilidad, ubicación, accesibilidad, duración de la visita y reglas de acceso. En el caso del Museo Frida Kahlo, el sitio no solo representa la identidad de la Casa Azul; también organiza la visita y disminuye la incertidumbre antes de que la experiencia ocurra.</div>
+      <div class="lesson">Lección: un sitio cultural no solo debe inspirar. También debe ayudar a decidir y actuar.</div>
+    </div>
+    <div class="case-side">
+      <div class="side-box"><div class="side-title">Información crítica</div><div class="side-desc"><strong>Horarios, boletos, ubicación y planeación</strong> son parte del producto digital previo a la visita.</div></div>
+      <div class="side-box"><div class="side-title">Momento del recorrido</div><div class="side-desc">Funciona especialmente en consideración y decisión: cuando la persona ya está interesada, pero necesita confirmar.</div></div>
+      <div class="side-box"><div class="side-title">Riesgo</div><div class="side-desc">Si la información es confusa o incompleta, el público puede abandonar antes de comprar o asistir.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 8 -->
+<div class="slide">
+  <div class="bloque-band b2"></div>
+  <div class="slide-header"><div><div class="slide-tag">Bloque 2 · Herramientas de alcance</div><div class="slide-h1">Publicidad digital: amplificar no es corregir</div></div><div class="slide-number-bg">8</div></div>
+  <div class="split-body">
+    <div class="split-left">
+      <div class="section-label">Función estratégica</div>
+      <div class="body-text">La publicidad digital sirve para ampliar visibilidad, dirigir tráfico, promover venta de boletos, conseguir registros, recordar fechas o recuperar personas que ya mostraron interés.</div>
+      <div class="body-text">Pero pagar por alcance no corrige un mensaje débil, una oferta confusa o una experiencia mal explicada. La pauta amplifica lo que ya existe. Si el mensaje no se entiende, la publicidad solo logra que más personas no lo entiendan.</div>
+      <div class="lesson">Antes de pagar por distribución, hay que tener clara la promesa, la audiencia y la acción esperada.</div>
+    </div>
+    <div class="split-right">
+      <div class="mini-card t"><div class="mini-title">Visibilidad</div><div class="mini-desc">Llevar el proyecto a públicos que aún no lo conocen.</div></div>
+      <div class="mini-card o"><div class="mini-title">Conversión</div><div class="mini-desc">Impulsar compra, registro, descarga o consulta.</div></div>
+      <div class="mini-card m"><div class="mini-title">Remarketing</div><div class="mini-desc">Volver a contactar a personas que ya interactuaron.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 9 -->
+<div class="slide">
+  <div class="bloque-band b2"></div>
+  <div class="slide-header"><div><div class="slide-tag">Bloque 2 · Relación directa</div><div class="slide-h1">Email marketing: una base pequeña puede valer mucho</div></div><div class="slide-number-bg">9</div></div>
+  <div class="split-body">
+    <div class="split-left">
+      <div class="section-label">Más allá del newsletter</div>
+      <div class="body-text">El email sirve para mantener una relación más directa con personas que ya mostraron interés. Puede usarse para preventas, programación, recordatorios, cambios importantes, beneficios, recomendaciones personalizadas o seguimiento posterior a la experiencia.</div>
+      <div class="body-text">A diferencia de las redes, el correo no depende de que un algoritmo decida mostrar el mensaje. Eso no significa que todos lo leerán, pero sí que el proyecto tiene una base propia sobre la cual puede construir relación.</div>
+      <div class="lesson">Una base pequeña pero interesada puede ser más valiosa que una audiencia grande que nunca actúa.</div>
+    </div>
+    <div class="split-right">
+      <div class="mini-card t"><div class="mini-title">Antes</div><div class="mini-desc">Anuncios, preventas, guía de programación.</div></div>
+      <div class="mini-card o"><div class="mini-title">Durante</div><div class="mini-desc">Recordatorios, cambios, información práctica.</div></div>
+      <div class="mini-card s"><div class="mini-title">Después</div><div class="mini-desc">Agradecimiento, encuesta, archivo y próxima edición.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 10 -->
+<div class="slide">
+  <div class="bloque-band b2"></div>
+  <div class="slide-header"><div><div class="slide-tag">Bloque 2 · Redes sociales</div><div class="slide-h1">Cada plataforma tiene una función distinta</div></div><div class="slide-number-bg">10</div></div>
+  <div class="table-body">
+    <table class="matrix">
+      <tr><th>Plataforma</th><th>Uso cultural posible</th><th>Función principal</th></tr>
+      <tr><td>Instagram</td><td>Identidad visual, agenda, comunidad y cobertura en tiempo real.</td><td>Deseo + recordación</td></tr>
+      <tr><td>TikTok</td><td>Descubrimiento, explicación rápida, detrás de cámaras y contenido más espontáneo.</td><td>Alcance + curiosidad</td></tr>
+      <tr><td>YouTube</td><td>Entrevistas, archivo, transmisiones, cápsulas largas y contenido educativo.</td><td>Profundidad + permanencia</td></tr>
+      <tr><td>Facebook</td><td>Eventos, información práctica, comunidades específicas y públicos de mayor edad.</td><td>Información + convocatoria</td></tr>
+      <tr><td>WhatsApp</td><td>Comunicación directa, grupos, coordinación y mensajes de alta urgencia.</td><td>Proximidad + acción</td></tr>
+      <tr><td>LinkedIn</td><td>Industria, alianzas, convocatorias, reputación institucional y patrocinadores.</td><td>Relaciones + legitimidad</td></tr>
+    </table>
+    <div class="table-note">El mismo contenido no necesariamente debe copiarse igual en todas las plataformas. Cada espacio tiene comportamientos, expectativas y ritmos diferentes.</div>
+  </div>
+</div>
+
+<!-- SLIDE 11 -->
+<div class="slide">
+  <div class="bloque-band b2"></div>
+  <div class="slide-header"><div><div class="slide-tag">Caso · Combinación de herramientas</div><div class="slide-h1">Festival Internacional de Cine de Morelia</div></div><div class="slide-number-bg">11</div></div>
+  <div class="case-body">
+    <div class="case-main">
+      <div class="case-label">Caso cultural</div>
+      <div class="case-title">FICM: herramientas que cubren momentos distintos</div>
+      <div class="case-text">Un festival de cine no necesita una sola herramienta: necesita un sistema. El sitio concentra programación, boletos e información oficial. Las redes ayudan a circular conversación, talento, cobertura y momentos del festival. El video extiende entrevistas, charlas y archivo. La comunicación directa puede ayudar a mantener informadas a audiencias, prensa e industria.</div>
+      <div class="lesson">Lección: una estrategia digital cultural funciona mejor cuando cada herramienta tiene una responsabilidad clara.</div>
+    </div>
+    <div class="case-side">
+      <div class="side-box"><div class="side-title">Sitio</div><div class="side-desc">Consulta oficial y planeación de asistencia.</div></div>
+      <div class="side-box"><div class="side-title">Redes</div><div class="side-desc">Descubrimiento, conversación, cobertura y prestigio.</div></div>
+      <div class="side-box"><div class="side-title">Video / archivo</div><div class="side-desc">Extensión del festival más allá de las funciones presenciales.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 12 -->
+<div class="slide">
+  <div class="bloque-band b3"></div>
+  <div class="slide-header"><div><div class="slide-tag">Bloque 3 · Comunidad</div><div class="slide-h1">Audiencia y comunidad no son lo mismo</div></div><div class="slide-number-bg">12</div></div>
+  <div class="list-body">
+    <div class="list-item"><div class="list-num">1</div><div><div class="list-title">Una audiencia observa</div><div class="list-desc">Consume contenido, asiste, reacciona ocasionalmente y puede estar presente sin involucrarse demasiado.</div></div></div>
+    <div class="list-item"><div class="list-num">2</div><div><div class="list-title">Una comunidad participa</div><div class="list-desc">Conversa, recomienda, regresa, aporta, comparte y se reconoce como parte de algo más amplio que una sola actividad.</div></div></div>
+    <div class="list-item"><div class="list-num">3</div><div><div class="list-title">La diferencia está en el vínculo</div><div class="list-desc">No se mide solo por tamaño. Un proyecto puede tener muchos seguidores y poca comunidad; también puede tener pocos seguidores y una comunidad muy activa.</div></div></div>
+  </div>
+</div>
+
+<!-- SLIDE 13 -->
+<div class="slide">
+  <div class="bloque-band b3"></div>
+  <div class="slide-header"><div><div class="slide-tag">Bloque 3 · Construcción de comunidad</div><div class="slide-h1">Publicar es hablar; comunidad también implica escuchar</div></div><div class="slide-number-bg">13</div></div>
+  <div class="tools-grid">
+    <div class="tool-card t"><div class="tool-title">Interés compartido</div><div class="tool-desc">La comunidad no se junta solo por el proyecto, sino por algo más grande: cine documental, patrimonio, música independiente, arte contemporáneo, literatura o tradiciones locales.</div></div>
+    <div class="tool-card o"><div class="tool-title">Espacios de participación</div><div class="tool-desc">Preguntas, foros, grupos, talleres, convocatorias, recomendaciones colectivas, contenido de asistentes o conversaciones posteriores al evento.</div></div>
+    <div class="tool-card m"><div class="tool-title">Continuidad</div><div class="tool-desc">Una comunidad no nace en una campaña de dos semanas. Necesita ritmo, respuesta, reconocimiento y seguimiento aun cuando no haya venta inmediata.</div></div>
+  </div>
+</div>
+
+<!-- SLIDE 14 -->
+<div class="slide">
+  <div class="bloque-band b3"></div>
+  <div class="slide-header"><div><div class="slide-tag">Caso · Intercambio y comunidad</div><div class="slide-h1">Ambulante: documental como encuentro</div></div><div class="slide-number-bg">14</div></div>
+  <div class="case-body">
+    <div class="case-main">
+      <div class="case-label">Caso cultural</div>
+      <div class="case-title">Ambulante</div>
+      <div class="case-text">Ambulante no funciona únicamente como una programación de documentales. Su propuesta se relaciona con exhibición, conversación, formación, acción colectiva y circulación en distintos territorios. El documental se vuelve una herramienta para reunir personas alrededor de temas, preguntas y comunidades.</div>
+      <div class="lesson">Lección: la comunidad aparece cuando el público no solo consume contenido, sino que participa en el sentido de lo que ocurre.</div>
+    </div>
+    <div class="case-side">
+      <div class="side-box"><div class="side-title">Interés común</div><div class="side-desc">El documental como punto de partida para discutir realidades, causas y miradas.</div></div>
+      <div class="side-box"><div class="side-title">Participación</div><div class="side-desc">Funciones, conversaciones, programas formativos y encuentros.</div></div>
+      <div class="side-box"><div class="side-title">Continuidad</div><div class="side-desc">La relación no depende solo de una fecha; puede extenderse mediante programas, calendario y comunidad.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 15 -->
+<div class="slide">
+  <div class="bloque-band b4"></div>
+  <div class="slide-header"><div><div class="slide-tag">Ejercicio individual</div><div class="slide-h1">Elige las herramientas correctas</div></div><div class="slide-number-bg">15</div></div>
+  <div class="exercise-body">
+    <div class="exercise-card">
+      <div class="exercise-label">Escenario</div>
+      <div class="exercise-title">Un centro cultural independiente organizará una semana de actividades.</div>
+      <div class="exercise-text">Tendrá cine, talleres, exposiciones y música. Tiene poco presupuesto y un equipo pequeño. No puede usar todas las herramientas. Tu trabajo es elegir solo cuatro y justificar por qué.</div>
+    </div>
+    <div class="steps">
+      <div class="step"><div class="step-num">1</div><div class="step-text">Elige cuatro herramientas digitales: sitio, blog, buscadores, publicidad, email, Instagram, TikTok, YouTube, WhatsApp u otra.</div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-text">Define qué objetivo cumple cada herramienta.</div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-text">Indica a qué público ayuda y en qué momento del recorrido interviene.</div></div>
+      <div class="step"><div class="step-num">4</div><div class="step-text">Explica cómo se conecta con las demás. No vale decir: “usaríamos todas”.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 16 -->
+<div class="slide">
+  <div class="bloque-band b4"></div>
+  <div class="slide-header"><div><div class="slide-tag">Tarea</div><div class="slide-h1">Diseño de herramientas para un proyecto cultural</div></div><div class="slide-number-bg">16</div></div>
+  <div class="task-body">
+    <div class="task-left">
+      <div class="task-intro">Elige un proyecto cultural real o ficticio y construye una propuesta de herramientas digitales. Puede ser el mismo proyecto trabajado en sesiones anteriores o uno distinto.</div>
+      <div class="task-item"><div class="task-num">1</div><div class="task-text">Descripción del proyecto: qué es, qué ofrece y a quién se dirige.</div></div>
+      <div class="task-item"><div class="task-num">2</div><div class="task-text">Objetivo principal para los próximos tres meses.</div></div>
+      <div class="task-item"><div class="task-num">3</div><div class="task-text">Selección de cuatro a seis herramientas digitales.</div></div>
+      <div class="task-item"><div class="task-num">4</div><div class="task-text">Función estratégica de cada herramienta.</div></div>
+      <div class="task-item"><div class="task-num">5</div><div class="task-text">Recorrido del público: de descubrir el proyecto a participar, asistir o vincularse.</div></div>
+      <div class="task-item"><div class="task-num">6</div><div class="task-text">Una acción concreta para fomentar comunidad o intercambio.</div></div>
+      <div class="task-item"><div class="task-num">7</div><div class="task-text">Herramienta prioritaria y justificación.</div></div>
+    </div>
+    <div>
+      <div class="task-meta"><div class="task-meta-label">Entrega</div><div class="task-meta-text">Viernes 26</div></div>
+      <div class="task-meta"><div class="task-meta-label">Formato</div><div class="task-meta-text">Word o PDF</div></div>
+      <div class="task-meta"><div class="task-meta-label">Extensión</div><div class="task-meta-text">1 a 2 cuartillas</div></div>
+      <div class="task-meta"><div class="task-meta-label">Modalidad</div><div class="task-meta-text">Individual</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 17 -->
+<div class="slide slide-cierre">
+  <div class="cierre-label">Pregunta de salida</div>
+  <div class="cierre-pregunta">Si un proyecto cultural solo pudiera utilizar una herramienta digital, ¿cuál elegirían y de qué dependería la respuesta?</div>
+  <div class="cierre-rule"></div>
+  <div class="cierre-next-label">Siguiente sesión</div>
+  <div class="cierre-next-text">Estrategias de marketing online: mercado, ingresos, audiencias, oferta y comunicación</div>
+  <div class="cierre-instructor">Ed Turner · Marketing Cultural</div>
+  <div class="cierre-rule-bottom"></div>
+  <div class="cierre-deco">6</div>
+</div>
+
+</div>
+<div class="progress-bar"></div>
+<div class="counter"></div>
+<div class="nav"><button onclick="prevSlide()">‹</button><button onclick="nextSlide()">›</button></div>
+<script>
+const slides = document.querySelectorAll('.slide');
+const progress = document.querySelector('.progress-bar');
+const counter = document.querySelector('.counter');
+let current = 0;
+function showSlide(index) {
+  slides.forEach(s => s.classList.remove('active'));
+  slides[index].classList.add('active');
+  progress.style.width = ((index + 1) / slides.length * 100) + '%';
+  counter.textContent = String(index + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0');
+}
+function nextSlide() { current = (current + 1) % slides.length; showSlide(current); }
+function prevSlide() { current = (current - 1 + slides.length) % slides.length; showSlide(current); }
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === ' ') nextSlide();
+  if (e.key === 'ArrowLeft') prevSlide();
+});
+showSlide(current);
+</script>
+</body>
+</html>
